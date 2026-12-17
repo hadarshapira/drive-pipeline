@@ -3,3 +3,5 @@
 *.tfvars
 __pycache__/
 .venv/
+data/
+.vscode/
