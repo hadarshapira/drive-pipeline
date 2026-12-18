@@ -1,0 +1,6 @@
+services:
+  glue:
+    image: public.ecr.aws/glue/aws-glue-libs:5
+    volumes:
+      - .:/home/hadoop/workspace
+    working_dir: /home/hadoop/workspace

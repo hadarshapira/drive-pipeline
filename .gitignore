@@ -5,3 +5,6 @@ __pycache__/
 .venv/
 data/
 .vscode/
+spark-warehouse/
+metastore_db/
+derby.log
