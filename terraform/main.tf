@@ -1,25 +1,28 @@
-# ---------------------------------------------------------------
-# 1. Terraform settings: which version and which providers we need
-# ---------------------------------------------------------------
+# =============================================================================
+# drive-pipeline: core settings and S3 storage
+#
+# Buckets (one per data-lake layer, so access and lifecycle can be set per layer):
+#   raw       - landing zone for JSON Lines uploads (drives/date=YYYY-MM-DD/)
+#   processed - Glue job output: validated Parquet and the quarantine
+#   scripts   - Glue job scripts
+# =============================================================================
+
 terraform {
   required_version = ">= 1.15"
 
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = ">= 6.23, < 7.0" # 6.23+ understands "aws login" credentials
+      version = ">= 6.23, < 7.0" # 6.23+ supports credentials from `aws login`
     }
   }
 }
 
-# ---------------------------------------------------------------
-# 2. Provider: how Terraform talks to AWS
-# ---------------------------------------------------------------
 provider "aws" {
   region  = "eu-north-1"
   profile = "drive-pipeline"
 
-  # Every resource we create gets these tags automatically
+  # Applied to every resource this provider creates
   default_tags {
     tags = {
       Project   = "drive-pipeline"
@@ -28,26 +31,52 @@ provider "aws" {
   }
 }
 
-# ---------------------------------------------------------------
-# 3. Data source: READ information (creates nothing)
-# ---------------------------------------------------------------
+# -----------------------------------------------------------------------------
+# Shared values
+# -----------------------------------------------------------------------------
+
 data "aws_caller_identity" "current" {}
 
-# ---------------------------------------------------------------
-# 4. Resource: CREATE something - the bucket for raw drive files
-# ---------------------------------------------------------------
-resource "aws_s3_bucket" "raw" {
-  # Bucket names are global across ALL of AWS, so we add the account id
-  bucket = "drive-pipeline-raw-${data.aws_caller_identity.current.account_id}"
+locals {
+  prefix = "drive-pipeline"
+  # S3 bucket names are globally unique; the account id keeps ours distinct
+  suffix               = data.aws_caller_identity.current.account_id
+  validate_script_path = "${path.module}/../jobs/validate_drives.py"
+}
 
-  # Lets "terraform destroy" delete the bucket even if it has files.
-  # Fine for a learning project, NOT for production data.
+# -----------------------------------------------------------------------------
+# S3 buckets
+# force_destroy lets `terraform destroy` remove non-empty buckets.
+# Acceptable for a sandbox; never enable it for production data.
+# -----------------------------------------------------------------------------
+
+resource "aws_s3_bucket" "raw" {
+  bucket        = "${local.prefix}-raw-${local.suffix}"
   force_destroy = true
 }
 
-# ---------------------------------------------------------------
-# 5. Output: print a value after "terraform apply"
-# ---------------------------------------------------------------
+resource "aws_s3_bucket" "processed" {
+  bucket        = "${local.prefix}-processed-${local.suffix}"
+  force_destroy = true
+}
+
+resource "aws_s3_bucket" "scripts" {
+  bucket        = "${local.prefix}-scripts-${local.suffix}"
+  force_destroy = true
+}
+
+# -----------------------------------------------------------------------------
+# Outputs
+# -----------------------------------------------------------------------------
+
 output "raw_bucket_name" {
   value = aws_s3_bucket.raw.bucket
+}
+
+output "processed_bucket_name" {
+  value = aws_s3_bucket.processed.bucket
+}
+
+output "scripts_bucket_name" {
+  value = aws_s3_bucket.scripts.bucket
 }

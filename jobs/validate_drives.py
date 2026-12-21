@@ -19,8 +19,11 @@ Output: data/processed/drives/date=YYYY-MM-DD/   (valid, typed, deduplicated)
 
 Run locally (inside the Glue 5 container):
     docker compose run --rm glue spark-submit jobs/validate_drives.py
+
+In Glue, pass --raw-path / --valid-path / --quarantine-path as job arguments.
 """
 
+import argparse
 from functools import reduce
 
 from pyspark.sql import Column, DataFrame, SparkSession, functions as F
@@ -31,6 +34,7 @@ from pyspark.sql.types import StringType, StructField, StructType
 # Settings
 # =============================================================================
 
+# Default paths for local runs; in Glue they are passed as job arguments (S3 URIs)
 RAW_PATH = "data/raw"                        # Spark reads every date=... folder under it
 VALID_PATH = "data/processed/drives"         # output: valid, typed, deduplicated
 QUARANTINE_PATH = "data/quarantine/drives"   # output: rejected rows
@@ -59,6 +63,25 @@ QUARANTINE_AT = "quarantine_at"
 # Allowed values
 CAMERAS = ["front", "rear", "left", "right"]
 TS_FORMAT = "yyyy-MM-dd'T'HH:mm:ss.SSSX"   # 2026-12-16T19:29:58.000Z (X reads the "Z")
+
+
+def parse_args() -> argparse.Namespace:
+    """
+    Input/output paths. Defaults are the local paths, so a plain local run
+    needs no arguments.
+
+    parse_known_args (not parse_args): Glue adds its own arguments to sys.argv
+    (--JOB_ID, --JOB_RUN_ID, --TempDir, ...), which parse_args would reject.
+    """
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
+    parser.add_argument("--raw-path", default=RAW_PATH,
+                        help="input root with date=... folders")
+    parser.add_argument("--valid-path", default=VALID_PATH,
+                        help="output for valid rows")
+    parser.add_argument("--quarantine-path", default=QUARANTINE_PATH,
+                        help="output for rejected rows")
+    args, _glue_args = parser.parse_known_args()
+    return args
 
 
 # =============================================================================
@@ -247,6 +270,9 @@ def write_parquet(df: DataFrame, path: str) -> None:
 # =============================================================================
 
 def main() -> None:
+    args = parse_args()
+    print("paths:", vars(args))
+
     spark = (
         SparkSession.builder
         .appName("validate-drives")
@@ -256,7 +282,7 @@ def main() -> None:
     )
     spark.sparkContext.setLogLevel("ERROR")   # hide Spark's INFO/WARN noise
 
-    raw = read_raw(spark, RAW_PATH)
+    raw = read_raw(spark, args.raw_path)
     raw.printSchema()
     print("total:", raw.count())
 
@@ -288,14 +314,14 @@ def main() -> None:
           "before:", before, "| after:", after, "| dropped:", dropped)
 
     # Write
-    write_parquet(df=deduped, path=VALID_PATH)
-    write_parquet(df=quarantine, path=QUARANTINE_PATH)
+    write_parquet(df=deduped, path=args.valid_path)
+    write_parquet(df=quarantine, path=args.quarantine_path)
 
     # Read back to verify (date comes back from the folder names)
-    back_deduped = spark.read.parquet(VALID_PATH)
+    back_deduped = spark.read.parquet(args.valid_path)
     back_deduped.printSchema()
     print("Deduped read from parquet:", back_deduped.count())
-    back_quarantine = spark.read.parquet(QUARANTINE_PATH)
+    back_quarantine = spark.read.parquet(args.quarantine_path)
     back_quarantine.printSchema()
     back_quarantine.groupBy(REJECT_REASON).count().show()
 
