@@ -112,9 +112,9 @@ data "aws_iam_policy_document" "sfn" {
   statement {
     actions = ["glue:GetDatabase", "glue:GetTable", "glue:GetPartitions"]
     resources = [
-      "arn:aws:glue:eu-north-1:${local.suffix}:catalog",
+      "arn:aws:glue:${local.region}:${local.suffix}:catalog",
       aws_glue_catalog_database.drive_pipeline.arn,
-      "arn:aws:glue:eu-north-1:${local.suffix}:table/${aws_glue_catalog_database.drive_pipeline.name}/*",
+      "arn:aws:glue:${local.region}:${local.suffix}:table/${aws_glue_catalog_database.drive_pipeline.name}/*",
     ]
   }
 

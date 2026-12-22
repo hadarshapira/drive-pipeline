@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars (gitignored) and fill in your values:
+#   cp terraform/terraform.tfvars.example terraform/terraform.tfvars
+
+alert_email = "you@example.com"
+
+# Optional
+# aws_region  = "eu-north-1"
+# aws_profile = "my-profile"   # omit to use the default credential chain

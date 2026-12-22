@@ -1,5 +1,5 @@
 -- Data checks for the drive-pipeline tables.
--- Run: .\scripts\athena_query.ps1 sql\checks.sql
+-- Run: python scripts/athena_query.py sql/checks.sql
 -- Expected for date 2026-12-16 (seed 42): 4650 valid rows, 150 quarantined.
 
 -- 1. Row counts per partition: must match the Glue job's log

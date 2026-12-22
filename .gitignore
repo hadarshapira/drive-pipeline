@@ -1,11 +1,22 @@
+# Terraform: provider cache, state (contains resource details), local values
 .terraform/
-terraform/.build/
 *.tfstate*
 *.tfvars
+!*.tfvars.example
+terraform/.build/
+
+# Python
 __pycache__/
+*.pyc
 .venv/
+
+# Generated data and local Spark output
 data/
-.vscode/
 spark-warehouse/
 metastore_db/
 derby.log
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store

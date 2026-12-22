@@ -1,6 +1,14 @@
+# Local Spark on the official AWS Glue 5.0 image (Spark 3.5, Python 3.11, Java 17),
+# so the job runs locally with the same versions as in AWS Glue.
+#
+#   docker compose pull                                         # once, ~5 GB
+#   docker compose run --rm glue spark-submit jobs/smoke_test.py
+#   docker compose run --rm glue spark-submit jobs/validate_drives.py
 services:
   glue:
     image: public.ecr.aws/glue/aws-glue-libs:5
+    # The project folder is mounted into the container: data/ written there
+    # appears in your working copy.
     volumes:
       - .:/home/hadoop/workspace
     working_dir: /home/hadoop/workspace

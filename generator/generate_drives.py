@@ -8,7 +8,7 @@ second each camera captures one frame. Every frame becomes one JSON record:
      "camera_id": "front", "frame_number": 12, "event_ts": "2026-12-16T08:31:02.000Z",
      "lat": 32.0853, "lon": 34.7818, "speed_kmh": 63.4}
 
-To give the Spark job (stage 3) something to validate, about 3% of the records are
+To give the Spark job (jobs/validate_drives.py) something to validate, about 3% of the records are
 corrupted on purpose (6 issue types) and about 2% of the clean ones are duplicated.
 The run prints a summary of how many records of each kind it wrote: that is the
 "ground truth" the validation must reproduce.
@@ -43,7 +43,7 @@ BAD_RATE = 0.03   # share of records that get corrupted
 DUP_RATE = 0.02   # share of clean records that get an exact duplicate
 
 # Field names, defined once. A typo in a constant fails loudly (NameError);
-# a typo in a string key silently creates a wrong field. Stage 3 can import these.
+# a typo in a string key silently creates a wrong field.
 EVENT_ID = "event_id"
 SESSION_ID = "session_id"
 VEHICLE_ID = "vehicle_id"
@@ -103,7 +103,8 @@ def make_uuid7(ts: datetime, rng: random.Random) -> uuid.UUID:
 def make_record(session_id, vehicle_id, camera_id, frame_number,
                 ts: datetime, lat, lon, speed_kmh, rng: random.Random | None = None) -> dict:
     """Return one clean frame record as a dict."""
-    # With an rng the id is reproducible; without one (quick tests) fall back to uuid7().
+    # With an rng the id is reproducible; without one fall back to uuid.uuid7()
+    # (standard library from Python 3.14 only).
     event_id = make_uuid7(ts, rng) if rng is not None else uuid.uuid7()
     return {
         EVENT_ID: str(event_id),
@@ -214,7 +215,7 @@ def build_lines(sessions: int, seconds: int, day: datetime,
     Return every line of the file as (line, kind).
 
     kind is "clean", an issue name, or "duplicate". Only the text goes into the
-    file; the kinds are kept for the summary (the ground truth for stage 3).
+    file; the kinds are kept for the summary (the ground truth for the Spark job).
     """
     lines = []
     for session_no in range(1, sessions + 1):
@@ -294,7 +295,6 @@ def main() -> None:
     print_summary(lines)
 
 
-# Runs only when the file is executed directly, not when it is imported
-# (stage 3 will import the field-name constants from here).
+# Runs only when the file is executed directly, not when it is imported (tests do)
 if __name__ == "__main__":
     main()

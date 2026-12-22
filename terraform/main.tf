@@ -23,8 +23,8 @@ terraform {
 }
 
 provider "aws" {
-  region  = "eu-north-1"
-  profile = "drive-pipeline"
+  region  = var.aws_region
+  profile = var.aws_profile # null = default credential chain (env vars, default profile, SSO, ...)
 
   # Applied to every resource this provider creates
   default_tags {
@@ -40,11 +40,13 @@ provider "aws" {
 # -----------------------------------------------------------------------------
 
 data "aws_caller_identity" "current" {}
+data "aws_region" "current" {}
 
 locals {
   prefix = "drive-pipeline"
   # S3 bucket names are globally unique; the account id keeps ours distinct
   suffix               = data.aws_caller_identity.current.account_id
+  region               = data.aws_region.current.region
   validate_script_path = "${path.module}/../jobs/validate_drives.py"
 }
 

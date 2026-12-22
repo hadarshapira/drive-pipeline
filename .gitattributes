@@ -1,0 +1,3 @@
+# Normalize line endings in the repository; scripts and data run on Linux (Glue, Lambda, Docker)
+* text=auto eol=lf
+*.png binary

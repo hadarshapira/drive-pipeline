@@ -41,8 +41,8 @@ RAW_PATH = "data/raw"                        # Spark reads every date=... folder
 VALID_PATH = "data/processed/drives"         # output: valid, typed, deduplicated
 QUARANTINE_PATH = "data/quarantine/drives"   # output: rejected rows
 
-# Field names. Defined here (not imported from the generator) because only this
-# file will be deployed to Glue.
+# Field names. Defined here (not imported from the generator) because Glue runs
+# this single file; sharing code would need a wheel or zip passed with --extra-py-files.
 EVENT_ID = "event_id"
 SESSION_ID = "session_id"
 VEHICLE_ID = "vehicle_id"

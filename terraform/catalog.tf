@@ -2,6 +2,12 @@
 # Glue Data Catalog: database and tables that Athena queries
 # =============================================================================
 
+# Partition projection: dates Athena will look for (no partition registration).
+# A date outside this range is silently invisible to queries.
+locals {
+  projection_date_range = "2020-01-01,NOW"
+}
+
 # Catalog names must be lowercase with underscores (hyphens need quoting in SQL)
 resource "aws_glue_catalog_database" "drive_pipeline" {
   name        = replace(local.prefix, "-", "_")
@@ -23,7 +29,7 @@ resource "aws_glue_catalog_table" "drives" {
     "projection.enabled"            = "true"
     "projection.date.type"          = "date"
     "projection.date.format"        = "yyyy-MM-dd"
-    "projection.date.range"         = "2026-12-01,NOW"
+    "projection.date.range"         = local.projection_date_range
     "projection.date.interval"      = "1"
     "projection.date.interval.unit" = "DAYS"
     "storage.location.template"     = "s3://${aws_s3_bucket.processed.bucket}/drives/date=$${date}"
@@ -93,7 +99,7 @@ resource "aws_glue_catalog_table" "quarantine" {
     "projection.enabled"            = "true"
     "projection.date.type"          = "date"
     "projection.date.format"        = "yyyy-MM-dd"
-    "projection.date.range"         = "2026-12-01,NOW"
+    "projection.date.range"         = local.projection_date_range
     "projection.date.interval"      = "1"
     "projection.date.interval.unit" = "DAYS"
     "storage.location.template"     = "s3://${aws_s3_bucket.processed.bucket}/quarantine/drives/date=$${date}"
