@@ -32,6 +32,7 @@ resource "aws_glue_job" "validate_drives" {
   # Passed to the script's argparse; can be overridden per run (--arguments)
   default_arguments = {
     "--raw-path"        = "s3://${aws_s3_bucket.raw.bucket}/drives/"
+    "--raw-base-path"   = "s3://${aws_s3_bucket.raw.bucket}/drives/"
     "--valid-path"      = "s3://${aws_s3_bucket.processed.bucket}/drives/"
     "--quarantine-path" = "s3://${aws_s3_bucket.processed.bucket}/quarantine/drives/"
   }

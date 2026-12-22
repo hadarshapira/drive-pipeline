@@ -12,7 +12,13 @@ ORDER BY date;
 SELECT COUNT(*) AS total_rows, COUNT(DISTINCT event_id) AS distinct_events
 FROM drives;
 
--- 3. Quarantine breakdown by reason
+-- 3a. Quarantined rows per partition
+SELECT date, COUNT(*) AS quarantined_rows
+FROM quarantine
+GROUP BY date
+ORDER BY date;
+
+-- 3b. Quarantine breakdown by reason
 SELECT reject_reason, COUNT(*) AS rows
 FROM quarantine
 GROUP BY reject_reason

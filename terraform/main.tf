@@ -15,6 +15,10 @@ terraform {
       source  = "hashicorp/aws"
       version = ">= 6.23, < 7.0" # 6.23+ supports credentials from `aws login`
     }
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.7" # zips the Lambda code
+    }
   }
 }
 

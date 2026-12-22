@@ -20,7 +20,9 @@ Output: data/processed/drives/date=YYYY-MM-DD/   (valid, typed, deduplicated)
 Run locally (inside the Glue 5 container):
     docker compose run --rm glue spark-submit jobs/validate_drives.py
 
-In Glue, pass --raw-path / --valid-path / --quarantine-path as job arguments.
+In Glue, pass --raw-path / --raw-base-path / --valid-path / --quarantine-path
+as job arguments. Pointing --raw-path at one date=... folder reprocesses only
+that date (dynamic partition overwrite leaves the other dates untouched).
 """
 
 import argparse
@@ -75,7 +77,10 @@ def parse_args() -> argparse.Namespace:
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     parser.add_argument("--raw-path", default=RAW_PATH,
-                        help="input root with date=... folders")
+                        help="input: the root, or a single date=... folder")
+    parser.add_argument("--raw-base-path", default=RAW_PATH,
+                        help="root of the date=... folders (keeps `date` when "
+                             "--raw-path is a single partition)")
     parser.add_argument("--valid-path", default=VALID_PATH,
                         help="output for valid rows")
     parser.add_argument("--quarantine-path", default=QUARANTINE_PATH,
@@ -96,14 +101,15 @@ def raw_schema() -> StructType:
     )
 
 
-def read_raw(spark: SparkSession, path: str) -> DataFrame:
+def read_raw(spark: SparkSession, path: str, base_path: str) -> DataFrame:
     """
     Read the raw JSON Lines files.
 
     PERMISSIVE: a line that is not valid JSON does not fail the job; it lands
     whole in CORRUPT and all other fields are null.
     The `date` column is added automatically from the date=... folder names
-    (partition discovery).
+    (partition discovery). basePath keeps that column when `path` is one
+    date=... folder (incremental run triggered for a single new file).
     cache() is required: Spark refuses to filter on CORRUPT straight from the
     file, and we also reuse this DataFrame several times.
     """
@@ -112,6 +118,7 @@ def read_raw(spark: SparkSession, path: str) -> DataFrame:
         .schema(raw_schema())
         .option("mode", "PERMISSIVE")
         .option("columnNameOfCorruptRecord", CORRUPT)
+        .option("basePath", base_path)
         .json(path)
         .cache()
     )
@@ -282,7 +289,7 @@ def main() -> None:
     )
     spark.sparkContext.setLogLevel("ERROR")   # hide Spark's INFO/WARN noise
 
-    raw = read_raw(spark, args.raw_path)
+    raw = read_raw(spark, args.raw_path, args.raw_base_path)
     raw.printSchema()
     print("total:", raw.count())
 

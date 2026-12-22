@@ -1,4 +1,5 @@
 .terraform/
+terraform/.build/
 *.tfstate*
 *.tfvars
 __pycache__/
